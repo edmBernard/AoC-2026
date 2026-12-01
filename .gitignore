@@ -1,0 +1,12 @@
+# platform
+/.DS_Store
+
+# IDE
+/.vscode
+/.zed
+
+# Language
+/zig-*
+/.zig-*
+/target
+/build

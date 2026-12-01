@@ -18,6 +18,14 @@ const Args = struct {
     };
 };
 
+const ByCountDesc = struct {
+    counts: []const usize,
+
+    pub fn lessThan(self: ByCountDesc, a: usize, b: usize) bool {
+        return self.counts[a] > self.counts[b];
+    }
+};
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const allocator = init.arena.allocator();
@@ -56,40 +64,27 @@ pub fn main(init: std.process.Init) !void {
         defer allocator.free(read_buf);
         var it = std.mem.splitScalar(u8, read_buf, '\n');
 
-        var number_zeros_part1: usize = 0;
-        var number_zeros_part2: usize = 0;
-        var current_position: i32 = 50;
+        var result_part1: usize = 1;
+        var result_part2: usize = 1;
+        var histogram: std.array_hash_map.Auto(u32, usize) = .empty;
+        defer histogram.deinit(allocator);
+
         while (it.next()) |line| {
             if (line.len == 0) continue;
-            var shift = switch (line[0]) {
-                'L' => -try std.fmt.parseInt(i32, line[1..], 10),
-                'R' => try std.fmt.parseInt(i32, line[1..], 10),
-                else => unreachable,
-            };
-
-            // Manage multiloop
-            if (@abs(shift) >= 100) {
-                number_zeros_part2 += @abs(@divTrunc(shift, 100));
-                shift = @rem(shift, 100);
-            }
-
-            // Manage crossing zero
-            const new_pos: i32 = current_position + shift;
-            const new_pos_mod: i32 = @mod(new_pos, 100);
-            if (new_pos != new_pos_mod and new_pos_mod != 0 and current_position != 0) {
-                number_zeros_part2 += 1;
-            }
-
-            // Manage stop on zero
-            if (new_pos_mod == 0) {
-                number_zeros_part1 += 1;
-                number_zeros_part2 += 1;
-            }
-            current_position = new_pos_mod;
+            const value = try std.fmt.parseUnsigned(u32, line, 10);
+            const entry = try histogram.getOrPutValue(allocator, value, 0);
+            entry.value_ptr.* += 1;
         }
+        histogram.sort(ByCountDesc{ .counts = histogram.values() });
 
-        part1 = number_zeros_part1;
-        part2 = number_zeros_part2;
+        for (histogram.keys()[0..3]) |value| {
+            result_part1 *= value;
+        }
+        for (histogram.keys()[histogram.count() - 3 ..]) |value| {
+            result_part2 *= value;
+        }
+        part1 = result_part1;
+        part2 = result_part2;
     }
     const tac: i64 = tic.untilNow(io, .awake).toMicroseconds();
     std.log.info("Zig  day01 in {d:>20.2} us : part1={:<16} part2={:<16}", .{ @as(f32, @floatFromInt(tac)) / @as(f32, nrun), part1, part2 });

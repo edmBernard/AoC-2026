@@ -42,6 +42,7 @@ zig build --release=fast day01 -Dfilename=data/day01.txt
 
 ```
 In Zig
+Zig  day01 in               150.87 us : part1=125968030        part2=40129375
 ```
 
 ## Versions

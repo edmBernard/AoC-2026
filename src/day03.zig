@@ -61,23 +61,41 @@ pub fn main(init: std.process.Init) !void {
         const width = std.mem.findScalar(u8, read_buf, '\n') orelse read_buf.len;
         const stride = width + 1;
 
-        for (read_buf, 0..) |c1, idx1| {
-            if (c1 != '#') continue;
-            const x1 = @mod(idx1, stride);
+        // Parse points from the input buffer
+        const Point = struct { x: usize, y: usize, idx: usize };
+        var points: std.ArrayList(Point) = .empty;
+        defer points.deinit(allocator);
+        {
+            var x: usize = 0;
+            var y: usize = 0;
+            for (read_buf, 0..) |c, idx| {
+                switch (c) {
+                    '#' => try points.append(allocator, .{ .x = x, .y = y, .idx = idx }),
+                    '\n' => {
+                        x = 0;
+                        y += 1;
+                        continue;
+                    },
+                    else => {},
+                }
+                x += 1;
+            }
+        }
 
-            for (read_buf[idx1 + 1 ..], idx1 + 1..) |c2, idx2| {
-                if (c2 != '#') continue;
-                const x2 = @mod(idx2, stride);
-                if (x2 <= x1) continue; // only check squares to the right
-                const dx = x2 - x1;
-                const dy = @divTrunc(idx2, stride) - @divTrunc(idx1, stride);
+        for (points.items, 0..) |p1, i| {
+            for (points.items[i + 1 ..]) |p2| {
+                const dy = p2.y - p1.y;
+                // points are sorted by row, dy only grows from here so we can break instead of continue
+                if (dy > p1.x) break; // avoid warping around left side
+                if (p2.x <= p1.x) continue; // only check squares to the right
+                const dx = p2.x - p1.x;
 
-                if (idx1 + dx * stride - dy + dx + dy * stride >= read_buf.len) continue;
+                const idx3 = p1.idx + dx * stride - dy;
+                const idx4 = idx3 + dx + dy * stride;
+                if (idx4 >= read_buf.len) continue;
 
-                if (dy > x1) continue; // avoid warping around left side
-
-                if (read_buf[idx1 + dx * stride - dy] != '#') continue;
-                if (read_buf[idx1 + dx * stride - dy + dx + dy * stride] != '#') continue;
+                if (read_buf[idx3] != '#') continue;
+                if (read_buf[idx4] != '#') continue;
 
                 result_part1 += if (dy == 0) 1 else 0;
                 result_part2 += 1;

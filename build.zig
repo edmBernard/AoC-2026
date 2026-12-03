@@ -16,6 +16,7 @@ pub fn build(b: *std.Build) void {
     const days = [_][]const u8{
         "day01",
         "day02",
+        "day03",
     };
 
     const zyra = b.dependency("zyra", .{

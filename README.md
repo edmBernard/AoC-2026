@@ -37,6 +37,7 @@ zig build --release=fast day01 -Dfilename=data/day01.txt
 |--     |--        |--                          |--     |
 | Day01 <sup>[puzzle](https://adventofcode.com/2026/day/1) | [Zig](src/day01.zig) | | |
 | Day02 <sup>[puzzle](https://adventofcode.com/2026/day/2) | [Zig](src/day02.zig) | | |
+| Day03 <sup>[puzzle](https://adventofcode.com/2026/day/3) | [Zig](src/day03.zig) | | |
 
 
 ## Some Timing :
@@ -45,6 +46,7 @@ zig build --release=fast day01 -Dfilename=data/day01.txt
 In Zig
 Zig  day01 in               150.87 us : part1=125968030        part2=40129375
 Zig  day02 in                55.34 us : part1=3963             part2=6427
+Zig  day03 in             30526.00 us : part1=285              part2=912
 ```
 
 ## Versions

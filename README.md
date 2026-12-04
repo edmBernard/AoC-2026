@@ -48,7 +48,7 @@ In Zig
 Zig  day01 in               150.87 us : part1=125968030        part2=40129375
 Zig  day02 in                55.34 us : part1=3963             part2=6427
 Zig  day03 in               943.44 us : part1=285              part2=912
-Zig  day04 in               996.43 us : part1=7947             part2=1759
+Zig  day04 in               169.27 us : part1=7947             part2=1759
 ```
 
 ## Versions

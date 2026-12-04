@@ -18,35 +18,26 @@ const Args = struct {
     };
 };
 
-fn compute_pattern_length(allocator: std.mem.Allocator, barcode: []const u8) !usize {
+fn compute_pattern_length(pattern: []u8, barcode: []const u8) usize {
+    std.debug.assert(pattern.len >= barcode.len);
     outer: for (1..barcode.len + 1) |pattern_size| {
-        var pattern: std.ArrayList(u8) = .empty;
-        defer pattern.deinit(allocator);
-        try pattern.appendSlice(allocator, barcode[0..pattern_size]);
+        @memcpy(pattern[0..pattern_size], barcode[0..pattern_size]);
 
-        var it_window = std.mem.window(u8, barcode, pattern_size, pattern_size);
+        var it_window = std.mem.window(u8, barcode[pattern_size..], pattern_size, pattern_size);
         while (it_window.next()) |window| {
-            const min_len = @min(pattern.items.len, window.len);
-            for (pattern.items[0..min_len], window[0..min_len]) |*p1, p2| {
-                if (p1.* == '?' and p2 != '?') {
+            for (pattern[0..window.len], window) |*p1, p2| {
+                if (p1.* == p2 or p2 == '?') {
+                    continue;
+                }
+                if (p1.* == '?') {
                     p1.* = p2;
-                    continue;
-                }
-                if (p1.* == '?' and p2 == '?') {
-                    continue;
-                }
-                if (p1.* != '?' and p2 == '?') {
-                    continue;
-                }
-                if (p1.* == p2) {
                     continue;
                 }
                 continue :outer;
             }
         }
 
-        // Pattern matched successfully, return its length
-        return pattern.items.len;
+        return pattern_size;
     }
     unreachable;
 }
@@ -91,20 +82,24 @@ pub fn main(init: std.process.Init) !void {
         var result_part1: usize = 0;
         var result_part2: usize = 0;
 
-        var full_buff: std.ArrayList(u8) = .empty;
+        var full_buff: std.ArrayList(u8) = try .initCapacity(allocator, read_buf.len);
         defer full_buff.deinit(allocator);
+
+        // Over-allocation to hold the pattern but preventing lot's of small allocations is faster.
+        const scratch = try allocator.alloc(u8, read_buf.len);
+        defer allocator.free(scratch);
 
         // part1
         var it = std.mem.splitScalar(u8, read_buf, '\n');
         while (it.next()) |line| {
             if (line.len == 0) continue;
-            try full_buff.appendSlice(allocator, line);
+            full_buff.appendSliceAssumeCapacity(line);
 
-            result_part1 += try compute_pattern_length(allocator, line);
+            result_part1 += compute_pattern_length(scratch, line);
         }
 
         // part2
-        result_part2 = try compute_pattern_length(allocator, full_buff.items);
+        result_part2 = compute_pattern_length(scratch, full_buff.items);
 
         part1 = result_part1;
         part2 = result_part2;
